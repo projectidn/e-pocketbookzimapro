@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flipbook Interaktif</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)), url('bg.jpeg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        #login-card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #0084ff; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        #reader-area { display: none; width: 100%; height: 100vh; position: relative; background: white; }
+        #timer-bar { position: absolute; top: 10px; right: 70px; background: rgba(0,0,0,0.7); color: white; padding: 5px 15px; border-radius: 20px; z-index: 1000; }
+        iframe { width: 100%; height: 100%; border: none; }
+    </style>
+</head>
+<body>
+
+    <button id="musicToggle" onclick="toggleMusic()" style="position: fixed; bottom: 20px; right: 20px; z-index: 1000; background: rgba(255,255,255,0.7); border: none; border-radius: 50%; width: 45px; height: 45px; cursor: pointer; font-size: 20px;">🔊</button>
+
+    <div id="login-card">
+        <h2 style="color: #0084ff;">Halo! Selamat Datang</h2>
+        <p>Silahkan isi data untuk mulai membaca</p>
+        <input type="text" id="nama" placeholder="Nama Lengkap" required>
+        <select id="gender">
+            <option value="">Pilih Jenis Kelamin</option>
+            <option value="Laki-laki">Laki-laki</option>
+            <option value="Perempuan">Perempuan</option>
+        </select>
+        <input type="number" id="umur" placeholder="Umur">
+        <button onclick="mulaiBaca()">Mulai Membaca</button>
+    </div>
+
+    <div id="reader-area">
+        <button onclick="keluarBaca()" style="position: absolute; top: 10px; right: 15px; z-index: 1001; background: #ff4d4d; color: white; border: none; border-radius: 5px; width: 40px; height: 40px; cursor: pointer; font-size: 20px; font-weight: bold;">✕</button>
+        
+        <div id="timer-bar">Durasi: <span id="time">00:00</span></div>
+        <iframe src="https://heyzine.com/flip-book/9c79c623b2.html" style="width: 100%; height: 100%; border: none;"></iframe>
+    </div>
+
+    <audio id="bgMusic" loop preload="auto">
+        <source src="music.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        let startTime;
+        let timerInterval;
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbwwSOWEdHwWZA2c3w3c26nOynUlSxbOn-JPqmfeIrnqPnVvApTDTqET7Hua0i75Dshd/exec';
+
+        window.onload = function() {
+            var music = document.getElementById('bgMusic');
+            if(music) music.volume = 0.3;
+        };
+
+        function toggleMusic() {
+            var music = document.getElementById('bgMusic');
+            var btn = document.getElementById('musicToggle');
+            if (music.paused) {
+                music.play();
+                btn.innerText = "🔊";
+            } else {
+                music.pause();
+                btn.innerText = "🔈";
+       
+            }
+        }
+
+        function mulaiBaca() {
+            const nama = document.getElementById('nama').value;
+            const gender = document.getElementById('gender').value;
+            const umurInput = document.getElementById('umur').value;
+            const umur = parseInt(umurInput);
+
+            if (!nama || !gender || !umurInput) { alert("Isi data lengkap dulu ya!"); return; }
+            if (umur < 12 || umur > 15) { alert("Maaf, akses ini hanya untuk usia 12-15 tahun."); return; }
+
+            fetch(scriptURL, { method: 'POST', body: JSON.stringify({ action: "login", nama, gender, umur }) });
+
+            document.getElementById('login-card').style.display = 'none';
+            document.getElementById('reader-area').style.display = 'block';
+            
+            var music = document.getElementById('bgMusic');
+            if (music) {
+                music.play().catch(function(error) {
+                    console.log("Autoplay dicegah:", error);
+        });
+        }
+
+            startTime = new Date();
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            const now = new Date();
+            const diff = Math.floor((now - startTime) / 1000);
+            const min = String(Math.floor(diff / 60)).padStart(2, '0');
+            const sec = String(diff % 60).padStart(2, '0');
+            document.getElementById('time').innerText = `${min}:${sec}`;
+        }
+
+        function keluarBaca() {
+            if (confirm("Apakah kamu sudah selesai membaca?")) {
+                var music = document.getElementById('bgMusic');
+                if(music) music.pause();
+                
+                const nama = document.getElementById('nama').value;
+                const durasi = document.getElementById('time').innerText;
+                const data = { action: "update_duration", nama: nama, durasi: durasi };
+                navigator.sendBeacon(scriptURL, JSON.stringify(data));
+
+                window.location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
